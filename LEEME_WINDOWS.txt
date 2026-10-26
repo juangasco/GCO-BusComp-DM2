@@ -1,0 +1,40 @@
+GCO BusComp - compilar para Windows sin tener un PC con Windows
+=================================================================
+
+Usamos GitHub (gratis): ellos tienen maquinas Windows y Mac que compilan el plugin por ti.
+
+PASOS
+1. Crea una cuenta gratis en https://github.com (si no tienes).
+2. Arriba a la derecha: "+" > "New repository". Nombre: GCO-BusComp. Elige "Private".
+   Pulsa "Create repository".
+3. En la pagina del repositorio nuevo pulsa "uploading an existing file".
+4. Arrastra a esa pagina TODO el contenido de la carpeta GCO-BusComp:
+   las carpetas Source y cmake_shim, y el archivo CMakeLists.txt.
+   (La carpeta .github esta oculta en Finder: muestrala con Cmd+Shift+. y arrastrala tambien.)
+   Pulsa "Commit changes".
+   Si no te deja subir la carpeta oculta .github: en el repositorio pulsa "Add file" >
+   "Create new file", escribe como nombre   .github/workflows/build.yml   y pega ahi el
+   contenido del archivo build.yml (viene en este zip, al lado de la carpeta).
+5. Ve a la pestana "Actions". Veras "Build GCO BusComp" corriendo (tarda unos 10 minutos).
+   Si no arranca solo: "Build GCO BusComp" > "Run workflow".
+6. Cuando salga con un tilde verde, entra y abajo, en "Artifacts", descarga
+   GCO-BusComp-Windows (y GCO-BusComp-Mac si quieres tambien la version Mac).
+
+INSTALAR EN WINDOWS
+Dentro del zip hay una carpeta "GCO BusComp.vst3" dentro de VST3.
+Copiala a:   C:\Program Files\Common Files\VST3
+Reaper > Preferences > Plug-ins > VST > Re-scan.
+
+NOTAS
+- Cada vez que cambies un archivo de Source y lo subas, GitHub vuelve a compilar.
+- Pro Tools (Mac y Windows) necesita formato AAX, que requiere el SDK de Avid. Eso sigue pendiente.
+- Windows puede avisar de "editor desconocido" la primera vez; es normal en plugins sin firmar.
+
+CLAP
+- Este proyecto ahora tambien compila el formato CLAP (extension gratuita clap-juce-extensions).
+  Dentro del zip de Artifacts hay una carpeta "CLAP" con el archivo "GCO BusComp DM.clap"
+  (y "GCO BusComp.clap" del plugin clasico).
+- Instalar en Windows: copia el .clap a   C:\Program Files\Common Files\CLAP
+- Instalar en Mac: copia el .clap a   ~/Library/Audio/Plug-Ins/CLAP   (o /Library/Audio/Plug-Ins/CLAP)
+- Reaper: Preferences > Plug-ins > CLAP > Re-scan.
+- Con Projucer no se puede generar CLAP: es solo para este proyecto de CMake / GitHub.
