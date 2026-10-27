@@ -57,18 +57,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout BusCompDMAudioProcessor::cre
 
     }
 
-    // Color: comun a los dos canales. 0 = clean (sin distorsion ni ruido), 1 = original (como el hardware)
-    p.push_back (std::make_unique<AudioParameterFloat> (
-        ParameterID { "colour", 3 }, "Colour",
-        NormalisableRange<float> (0.0f, 1.0f, 0.01f), 1.0f,
-        AudioParameterFloatAttributes()
-            .withStringFromValueFunction ([] (float v, int)
-            {
-                if (v <= 0.005f) return String ("Clean");
-                if (v >= 0.995f) return String ("Original");
-                return String (roundToInt (v * 100.0f)) + "%";
-            })));
-
     // Dry/Wet: comun a los dos canales (compresion paralela). 100 % = solo la senal comprimida
     p.push_back (std::make_unique<AudioParameterFloat> (
         ParameterID { "mix", 1 }, "Dry/Wet",
@@ -109,7 +97,7 @@ bool BusCompDMAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts
 
 void BusCompDMAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
-    for (auto& m : model) { m.tune.cleanRms = 0.030f; m.tune.cleanRmsLF = 0.15f; m.tune.holdLF = 0.075f; m.prepare (sampleRate); }   // ventana RMS extra solo en el DM, para el modo clean
+    for (auto& m : model) m.prepare (sampleRate);
     dryBuf.setSize (2, juce::jmax (1, samplesPerBlock));
     mixRamp.assign ((size_t) juce::jmax (1, samplesPerBlock), 1.0f);
     mixSmooth.reset (sampleRate, 0.02);
@@ -134,10 +122,9 @@ void BusCompDMAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
 
     const bool dual = value ("dualmono") > 0.5f;
     const bool link = value ("link") > 0.5f;
-    const float colour = value ("colour");
     const int numCh = juce::jmin (buffer.getNumChannels(), 2);
 
-    auto setParams = [this, colour] (Gyraf::Model& m, int src)
+    auto setParams = [this] (Gyraf::Model& m, int src)
     {
         m.setSidechainOff (value (pid (src, "bypass")) > 0.5f);
         m.setThreshold (value (pid (src, "threshold")));   // la perilla va de 1 a 11; el numero = posicion del modelo (el 11 queda igual que el 10)
@@ -146,7 +133,7 @@ void BusCompDMAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         m.setRelease   (juce::roundToInt (value (pid (src, "release"))));
         m.setMakeupDb  (juce::jmax (0.0f, value (pid (src, "output"))));
         m.setInputGainDb (value (pid (src, "input")));
-        m.setColour    (colour);   // 0 clean, 1 original
+        m.setColour    (1.0f);   // color original del Gyraf (fijo)
     };
 
     if (! dual || numCh < 2)

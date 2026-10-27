@@ -353,11 +353,6 @@ BusCompDMContent::BusCompDMContent (BusCompDMAudioProcessor& p)
         c.bypassAtt = std::make_unique<ButtonAtt> (apvts, BusCompDMAudioProcessor::pid (ch, "bypass"), c.bypass);
     }
 
-    setupKnob (colour);
-    colour.getProperties().set ("arc", true);
-    colour.setDoubleClickReturnValue (true, 1.0);
-    colourAtt = std::make_unique<SliderAtt> (apvts, "colour", colour);
-
     setupKnob (mix);
     mix.getProperties().set ("arc", true);
     mix.setDoubleClickReturnValue (true, 1.0);
@@ -395,7 +390,6 @@ BusCompDMContent::~BusCompDMContent()
         c.release.setLookAndFeel (nullptr);   c.output.setLookAndFeel (nullptr); c.input.setLookAndFeel (nullptr);
         c.bypass.setLookAndFeel (nullptr);
     }
-    colour.setLookAndFeel (nullptr);
     mix.setLookAndFeel (nullptr);
     power.setLookAndFeel (nullptr);
     link.setLookAndFeel (nullptr);
@@ -517,9 +511,7 @@ void BusCompDMContent::resized()
     }
 
     logoArea   = { 52, 16, 152, kPanelH - 32 };
-    colourArea = juce::Rectangle<int> (0, 0, 68, 68).withCentre ({ 290, 181 });
-    mixArea    = juce::Rectangle<int> (0, 0, 68, 68).withCentre ({ 416, 181 });
-    colour.setBounds (colourArea);
+    mixArea    = juce::Rectangle<int> (0, 0, 68, 68).withCentre ({ 353, 181 });   // Dry/Wet centrado bajo el medidor
     mix.setBounds (mixArea);
 
     powerArea = { rx0 + 52 - 15, 40, 30, 30 };
@@ -624,17 +616,7 @@ void BusCompDMContent::paint (juce::Graphics& g)
     {
         g.setColour (inkWhite);
         g.setFont (juce::Font (juce::FontOptions (11.5f, juce::Font::bold)));
-        const int ly = colourArea.getBottom() + 2;
-        g.drawText ("COLOUR",    colourArea.getX() - 20, ly, colourArea.getWidth() + 40, 16, juce::Justification::centred);
-
-        // Rotulos chicos de la perilla de color: clean (izquierda) y original (derecha, tope)
-        g.setColour (inkDim);
-        g.setFont (juce::Font (juce::FontOptions (8.5f, juce::Font::bold)));
-        const int ccx = colourArea.getCentreX(), ccy = colourArea.getCentreY();
-        g.drawText ("CLEAN",    ccx - 74, ccy + 16, 50, 11, juce::Justification::centredRight);
-        g.drawText ("ORIGINAL", ccx + 24, ccy + 16, 56, 11, juce::Justification::centredLeft);
-        g.setColour (inkWhite);
-        g.setFont (juce::Font (juce::FontOptions (11.5f, juce::Font::bold)));
+        const int ly = mixArea.getBottom() + 2;
         g.drawText ("DRY / WET", mixArea.getX() - 20,    ly, mixArea.getWidth() + 40,    16, juce::Justification::centred);
     }
 
@@ -656,7 +638,7 @@ void BusCompDMContent::paint (juce::Graphics& g)
 
         g.setColour (inkDim.withAlpha (0.55f));
         g.setFont (juce::Font (juce::FontOptions (9.5f, juce::Font::plain)));
-        g.drawText ("v2.7.0", rx, kPanelH - 22, 104, 12, juce::Justification::centred);
+        g.drawText ("v2.7.1", rx, kPanelH - 22, 104, 12, juce::Justification::centred);
     }
 
     // ---- Panel B: rotulo y link de controles ----
