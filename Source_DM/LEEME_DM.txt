@@ -1,0 +1,78 @@
+GCO BusComp DM  (v2.6.6)  -  dos compresores independientes (dual mono)
+=====================================================================
+Es un plugin APARTE del GCO BusComp. Se instala al lado del otro y no lo reemplaza.
+
+QUE HACE
+- Boton DUAL MONO (a la derecha):
+    APAGADO = modo Stereo: la senal estereo pasa por un solo sidechain enlazado, como el BusComp clasico.
+    ENCENDIDO = modo Dual Mono: dos sidechains independientes (A = izquierdo, B = derecho) y se
+    despliega el panel del canal B con una animacion corta. Al apagarlo vuelve a Stereo.
+- LINK (en el panel B): activado, el canal B copia las perillas del canal A (se ven atenuadas);
+  desactivado, B empieza con los valores de A y desde ahi tiene sus propios controles.
+- Colour y Power son comunes a los dos canales.
+- Valores por defecto: ratio 4:1, attack S, release F, threshold 1 (perilla 1 a 11), makeup 0, input 0, dry/wet 100 %.
+- La ventana se puede agrandar o achicar arrastrando la esquina inferior derecha (mantiene la proporcion; el tamano se guarda con el proyecto).
+- Con el link activado todo el panel B se ve apagado; con Power apagado el logo se apaga.
+
+COMPILAR CON PROJUCER (igual que el otro)
+1. Proyecto nuevo (Audio Plug-In). Project Name: BusCompDM   (sin puntos).
+   Plugin Name: GCO BusComp DM 2v66    Company: GCO Studios
+   Plugin Manufacturer Code: Gcos   Plugin Code: Gbcd   (distinto del otro, que es Gbcp)
+   Bundle ID: com.gcostudios.buscompdm
+   Formatos: VST3 y AU (Mac) / VST3 (Windows).
+2. Modulos: los mismos del otro proyecto (juce_audio_utils incluido).
+3. En Projucer borra los archivos de ejemplo y agrega estos 6 a la carpeta Source:
+   DMProcessor.h, DMProcessor.cpp, DMEditor.h, DMEditor.cpp, GyrafModel.h, LogoData.h
+4. Plugin Characteristics: Plugin is a Synth = NO, MIDI = NO.
+5. En Xcode (Mac): ENABLE_USER_SCRIPT_SANDBOXING = NO si da el error de codesign.
+
+COMPILAR CON CMAKE / GITHUB
+El zip GCO-BusComp_GitHub ya incluye este plugin como segundo objetivo (BusCompDM).
+
+NOTA: los proyectos guardados con el plugin normal no se mezclan con este: es otro plugin.
+
+Novedades v2.6.6:
+ - COLOUR en clean adaptativo: con contenido subgrave (graves por debajo de ~60 Hz) el detector alarga su ventana
+   y se limpian los armonicos que aparecian al medir frecuencias bajas (a 23 Hz de -71 a -98 dB, a 41 Hz de -85 a -107 dB).
+   Con el resto del material el ataque en clean no cambia.
+
+Novedades v2.6.5:
+ - Sin pop al cambiar entre stereo y DUAL MONO mientras suena audio (antes se reseteaba la compresion; ahora se conserva).
+ - HOT mas fuerte: los armonicos pares suben unos 6 dB (H2 a -18 dB con 1 kHz a -10 dBFS).
+
+Novedades v2.6.4:
+ - HOT rehecho: antes multiplicaba por 10 la distorsion del circuito (mucho impar agudo, sonaba a clipeo).
+   Ahora domina H2 tipo tube (calido) y los armonicos impares agudos bajan unos 15 dB (a -3 dBFS, H5 de -21 a -33 dB).
+
+Novedades v2.6.3:
+ - COLOUR de ORIGINAL hacia HOT suma un color tipo tube: armonicos pares (H2, H4), tambien en graves
+   (50 Hz -> 100 Hz), que crecen con el nivel. En ORIGINAL y hacia CLEAN no cambia nada.
+
+Novedades v2.6.2:
+ - COLOUR en clean todavia mas limpio: a 41 Hz los armonicos impares bajan unos 23 dB respecto a la 2.6.0
+   (el detector de clean usa una ventana mas larga: el ataque en clean es un poco mas lento, unos 4 ms).
+ - El plugin clasico (BusComp) no cambia.
+
+Novedades v2.6.1:
+ - Se saco el TRIM: el OUTPUT hace ese trabajo (ver 2.6.0).
+ - COLOUR en clean: mucho mas limpio con graves (a 41 Hz los armonicos impares bajan unos 15 dB).
+ - COLOUR en hot: los armonicos suben unos 20 dB respecto al original.
+ - El knob de COLOUR tiene una pausa (detent) en ORIGINAL.
+
+Novedades v2.6.0:
+ - INPUT pasa al primer lugar (antes de THRESHOLD): orden INPUT, THRESHOLD, RATIO, ATTACK, RELEASE, OUTPUT.
+ - MAKEUP ahora es OUTPUT, con el 0 dB en el centro (-15 a +15 dB). Hacia la derecha es el makeup del
+   original (con su ruido); hacia la izquierda baja el nivel de la senal comprimida.
+ - COLOUR: 0 = clean (sin armonicos ni ruido), centro = original (por defecto, igual que el hardware),
+   derecha = hot (armonicos exagerados). Doble clic vuelve al centro.
+ - IMPORTANTE: los presets/sesiones viejos no cargan MAKEUP ni COLOUR (cambiaron de parametro).
+
+Novedades v2.4.0:
+- Perilla DRY / WET (compresion paralela): 100 % = solo senal comprimida, 0 % = solo senal sin comprimir (despues del Input). Comun a los dos canales.
+- COLOUR ahora es una perilla chica con aro rojo, igual que DRY / WET; ambas debajo del medidor.
+- Fila principal de perillas a la altura del logo.
+- Con el power apagado todo el frontal se ve gris.
+- Defaults: ratio 4:1, threshold 1.
+
+Novedades v2.5.0:
+- Perilla TRIM (salida) debajo de INPUT: -12 a +12 dB, se aplica al final (despues del dry/wet y del makeup). Doble clic = 0 dB. Cada canal tiene la suya (con el link activado B sigue a A).
