@@ -104,6 +104,7 @@ struct Tuning
         float ks = 1.3468f;                            // exponente de la escala del rizado
         float rippleLimit = 1.0f;                      // tope (dB) del rizado lento: evita golpes al empezar a comprimir
         float hotCirc = 2.5f;                          // cuanto crece la distorsion del circuito en HOT (x(1+hotCirc))
+        float circLPHz = 0.0f;                         // pasa-bajos (2 polos) de la distorsion del circuito: evita que en agudos sume nivel a la fundamental (0 = sin filtro)
         float tubeAmt = 0.80f;                         // fuerza del color tube en HOT (H2 relativo = tubeAmt * amplitud / 2)
         float cleanRmsLF = 0.0f;                       // ventana RMS extra (s) cuando el contenido es subgrave (clean adaptativo)
         float holdLF = 0.0f;                           // retencion extra (s) en el mismo caso
@@ -135,7 +136,7 @@ struct Tuning
         void copyChannelFrom (const Model& o, int srcCh, int dstCh)
         {
             for (int k = 0; k < 3; ++k) hx[dstCh][k] = o.hx[srcCh][k];
-            ePrev[dstCh] = o.ePrev[srcCh]; tubeX[dstCh] = o.tubeX[srcCh]; tubeY[dstCh] = o.tubeY[srcCh];
+            ePrev[dstCh] = o.ePrev[srcCh]; cLp1[dstCh] = o.cLp1[srcCh]; cLp2[dstCh] = o.cLp2[srcCh]; tubeX[dstCh] = o.tubeX[srcCh]; tubeY[dstCh] = o.tubeY[srcCh];
         }
 
         void reset()
@@ -144,7 +145,7 @@ struct Tuning
             p = 0.0f; g1 = g2 = tl = tl2 = tl3 = 0.0f; gl1 = gl2 = hold = 0.0f; grNow = 0.0f;
             lf1 = lf2 = pLo = pAll = lfB = 0.0f; lfCnt = 0;
             for (auto& c : nz) for (auto& v : c) v = 0.0f;
-            ePrev[0] = ePrev[1] = 0.0f; tubeX[0] = tubeX[1] = tubeY[0] = tubeY[1] = 0.0f; rngState[0] = baseSeed; rngState[1] = baseSeed * 747796405u + 2891336453u; humPh = 0.0;
+            ePrev[0] = ePrev[1] = 0.0f; cLp1[0] = cLp1[1] = cLp2[0] = cLp2[1] = 0.0f; tubeX[0] = tubeX[1] = tubeY[0] = tubeY[1] = 0.0f; rngState[0] = baseSeed; rngState[1] = baseSeed * 747796405u + 2891336453u; humPh = 0.0;
         }
 
         // Threshold continuo: 0..10 (las curvas medidas estan en los enteros; entre ellos se interpola)
@@ -312,7 +313,9 @@ struct Tuning
                         const float u = u0 / std::sqrt (std::cbrt (1.0f + q * q * q));
                         const float u2 = u * u;
                         const float e = u2 * (kCircC2 + u * (kCircC3 + u * (kCircC4 + u * kCircC5)));
-                        y += cAmp * (e - ePrev[c]);
+                        float dc = e - ePrev[c];
+                        if (aCirc < 1.0f) { cLp1[c] += aCirc * (dc - cLp1[c]); cLp2[c] += aCirc * (cLp1[c] - cLp2[c]); dc = cLp2[c]; }
+                        y += cAmp * dc;
                         ePrev[c] = e;
                     }
                     // Color "tube" (solo de ORIGINAL hacia HOT): termino cuadratico = armonicos pares (H2, H4...),
@@ -368,6 +371,7 @@ struct Tuning
 
             cm = coeff (kRmsSec + (1.0f - colour) * (tune.cleanRms + lfB * tune.cleanRmsLF));
             adaptLF = (tune.cleanRmsLF > 0.0f || tune.holdLF > 0.0f);
+            aCirc = (tune.circLPHz > 0.0f) ? 1.0f - std::exp (-6.2831853f * tune.circLPHz / (float) sr) : 1.0f;
             aLF = 1.0f - std::exp (-6.2831853f * 60.0f / (float) sr);
             aLP = 1.0f - std::exp (-1.0f / (0.15f * (float) sr));
             ca = coeff (kAttackSec[rat][att]);
@@ -406,6 +410,8 @@ struct Tuning
         float colour = 1.0f, hot = 0.0f;
         bool scOff = false;
         float ePrev[2] = { 0.0f, 0.0f };
+        float cLp1[2] = { 0.0f, 0.0f }, cLp2[2] = { 0.0f, 0.0f };   // filtro de la distorsion del circuito
+        float aCirc = 1.0f;
         float lf1 = 0.0f, lf2 = 0.0f, pLo = 0.0f, pAll = 0.0f, lfB = 0.0f, aLF = 0.0f, aLP = 0.0f;   // estimador de contenido subgrave
         int lfCnt = 0; bool adaptLF = false;
         float tubeX[2] = { 0.0f, 0.0f }, tubeY[2] = { 0.0f, 0.0f };   // bloqueo de continua de la etapa tube

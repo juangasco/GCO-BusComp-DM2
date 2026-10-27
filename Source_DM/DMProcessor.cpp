@@ -97,7 +97,7 @@ bool BusCompDMAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts
 
 void BusCompDMAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
-    for (auto& m : model) m.prepare (sampleRate);
+    for (auto& m : model) { m.tune.circLPHz = 8000.0f; m.prepare (sampleRate); }   // la distorsion del circuito no sube la fundamental en agudos
     dryBuf.setSize (2, juce::jmax (1, samplesPerBlock));
     mixRamp.assign ((size_t) juce::jmax (1, samplesPerBlock), 1.0f);
     mixSmooth.reset (sampleRate, 0.02);
