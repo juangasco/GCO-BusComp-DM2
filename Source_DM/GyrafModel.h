@@ -103,7 +103,8 @@ struct Tuning
         float bias = 0.00742f, kb = 1.69552f;          // sesgo del detector (armonicos pares)
         float ks = 1.3468f;                            // exponente de la escala del rizado
         float rippleLimit = 1.0f;                      // tope (dB) del rizado lento: evita golpes al empezar a comprimir
-        float tubeAmt = 0.30f;                         // fuerza del color tube en HOT (H2 relativo = tubeAmt * amplitud / 2)
+        float hotCirc = 1.5f;                          // cuanto crece la distorsion del circuito en HOT (x(1+hotCirc))
+        float tubeAmt = 0.40f;                         // fuerza del color tube en HOT (H2 relativo = tubeAmt * amplitud / 2)
         float cleanRms = 0.0f;                         // ventana RMS extra (s) con Colour = 0; baja a 0 al llegar a original
         float holdSec = 0.025f;                        // retencion de picos del modo limpio
         float lpHz = 6000.0f;                          // ancho de banda de la ganancia (evita aliasing)
@@ -156,7 +157,7 @@ struct Tuning
 
         // Color: 0 = limpio (sin la distorsion del original), 1 = original (como el hardware).
         // Escala el sesgo del detector y las vias de rizado; la compresion no cambia.
-        // Por encima de 1 ("hot") se exagera la distorsion armonica del circuito (hasta x10, unos +20 dB, con c = 2);
+        // Por encima de 1 ("hot") se exagera la distorsion armonica del circuito (con c = 2: H2 dominante tipo tube y pocos impares agudos);
         // el rizado, el sesgo y el ruido no pasan de su valor original.
         void setColour (float c)
         {
@@ -250,7 +251,7 @@ struct Tuning
                 const float gv = scOff ? 1.0f : std::exp (-gl2 * 0.11512925f);   // ln(10)/20
                 const float gain = gv * outGain;
                 const float ga = std::pow (gv, kCircAlpha);
-                const float cAmp = (colour + 9.0f * hot) * circScale * outGain * gv / ga;
+                const float cAmp = (colour + tune.hotCirc * hot) * circScale * outGain * gv / ga;
                 // Ruido de fondo y zumbido del hardware (medidos en el Gyraf). Solo con Colour > 0;
                 // crecen 1:1 con el makeup, como en el original.
                 float hum = 0.0f;
