@@ -39,41 +39,46 @@ if(AAX_SDK_PATH)
     list(APPEND BUSCOMP_FORMATS AAX)
 endif()
 
-juce_add_plugin(BusComp
-    COMPANY_NAME "GCO Studios"
-    BUNDLE_ID com.gcostudios.buscomp
-    PLUGIN_MANUFACTURER_CODE Gcos
-    PLUGIN_CODE Gbcp
-    FORMATS ${BUSCOMP_FORMATS}
-    PRODUCT_NAME "GCO BusComp"
-    AAX_CATEGORY AAX_ePlugInCategory_Dynamics
-    IS_SYNTH FALSE
-    NEEDS_MIDI_INPUT FALSE
-    NEEDS_MIDI_OUTPUT FALSE
-    COPY_PLUGIN_AFTER_BUILD FALSE
-)
+# El plugin clasico (BusComp) queda fuera del build. Para compilarlo tambien: cmake -B build -DBUILD_CLASSIC=ON
+option(BUILD_CLASSIC "Compilar tambien el plugin clasico GCO BusComp" OFF)
 
-target_sources(BusComp PRIVATE
-    Source/PluginProcessor.cpp
-    Source/PluginEditor.cpp
-)
+if(BUILD_CLASSIC)
+    juce_add_plugin(BusComp
+        COMPANY_NAME "GCO Studios"
+        BUNDLE_ID com.gcostudios.buscomp
+        PLUGIN_MANUFACTURER_CODE Gcos
+        PLUGIN_CODE Gbcp
+        FORMATS ${BUSCOMP_FORMATS}
+        PRODUCT_NAME "GCO BusComp"
+        AAX_CATEGORY AAX_ePlugInCategory_Dynamics
+        IS_SYNTH FALSE
+        NEEDS_MIDI_INPUT FALSE
+        NEEDS_MIDI_OUTPUT FALSE
+        COPY_PLUGIN_AFTER_BUILD FALSE
+    )
 
-target_include_directories(BusComp PRIVATE Source cmake_shim)
+    target_sources(BusComp PRIVATE
+        Source/PluginProcessor.cpp
+        Source/PluginEditor.cpp
+    )
 
-target_compile_definitions(BusComp PUBLIC
-    JUCE_WEB_BROWSER=0
-    JUCE_USE_CURL=0
-    JUCE_VST3_CAN_REPLACE_VST2=0
-)
+    target_include_directories(BusComp PRIVATE Source cmake_shim)
 
-target_link_libraries(BusComp
-    PRIVATE
-        juce::juce_audio_utils
-    PUBLIC
-        juce::juce_recommended_config_flags
-        juce::juce_recommended_lto_flags
-        juce::juce_recommended_warning_flags
-)
+    target_compile_definitions(BusComp PUBLIC
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0
+    )
+
+    target_link_libraries(BusComp
+        PRIVATE
+            juce::juce_audio_utils
+        PUBLIC
+            juce::juce_recommended_config_flags
+            juce::juce_recommended_lto_flags
+            juce::juce_recommended_warning_flags
+    )
+endif()
 
 # ---- Segundo plugin: GCO BusComp DM (dos compresores independientes, dual mono) ----
 juce_add_plugin(BusCompDM
@@ -82,7 +87,7 @@ juce_add_plugin(BusCompDM
     PLUGIN_MANUFACTURER_CODE Gcos
     PLUGIN_CODE Gbcd
     FORMATS ${BUSCOMP_FORMATS}
-    PRODUCT_NAME "GCO BusComp DM 2v66"
+    PRODUCT_NAME "GCO BusComp DM 2v70"
     AAX_CATEGORY AAX_ePlugInCategory_Dynamics
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
@@ -115,9 +120,11 @@ target_link_libraries(BusCompDM
 
 # ---- Formato CLAP (extension gratuita de la comunidad) ----
 # Genera un archivo .clap ademas del VST3. Los hosts que lo soportan (Reaper, Bitwig...) lo cargan igual.
-clap_juce_extensions_plugin(TARGET BusComp
-    CLAP_ID "com.gcostudios.buscomp"
-    CLAP_FEATURES audio-effect compressor stereo)
+if(BUILD_CLASSIC)
+    clap_juce_extensions_plugin(TARGET BusComp
+        CLAP_ID "com.gcostudios.buscomp"
+        CLAP_FEATURES audio-effect compressor stereo)
+endif()
 
 clap_juce_extensions_plugin(TARGET BusCompDM
     CLAP_ID "com.gcostudios.buscompdm"
