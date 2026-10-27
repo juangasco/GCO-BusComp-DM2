@@ -355,13 +355,7 @@ BusCompDMContent::BusCompDMContent (BusCompDMAudioProcessor& p)
 
     setupKnob (colour);
     colour.getProperties().set ("arc", true);
-    colour.setDoubleClickReturnValue (true, 0.5);
-    // Pausa (detent) en "original": cerca del centro el knob se queda en 0.5 y hay que pasarse un poco para salir
-    colour.onValueChange = [this]
-    {
-        const double v = colour.getValue();
-        if (v != 0.5 && std::abs (v - 0.5) < 0.035) colour.setValue (0.5, juce::sendNotificationSync);
-    };
+    colour.setDoubleClickReturnValue (true, 1.0);
     colourAtt = std::make_unique<SliderAtt> (apvts, "colour", colour);
 
     setupKnob (mix);
@@ -633,13 +627,12 @@ void BusCompDMContent::paint (juce::Graphics& g)
         const int ly = colourArea.getBottom() + 2;
         g.drawText ("COLOUR",    colourArea.getX() - 20, ly, colourArea.getWidth() + 40, 16, juce::Justification::centred);
 
-        // Rotulos chicos de la perilla de color: clean (izquierda), original (centro, arriba), hot (derecha)
+        // Rotulos chicos de la perilla de color: clean (izquierda) y original (derecha, tope)
         g.setColour (inkDim);
         g.setFont (juce::Font (juce::FontOptions (8.5f, juce::Font::bold)));
         const int ccx = colourArea.getCentreX(), ccy = colourArea.getCentreY();
         g.drawText ("CLEAN",    ccx - 74, ccy + 16, 50, 11, juce::Justification::centredRight);
-        g.drawText ("ORIGINAL", ccx - 30, colourArea.getY() - 12, 60, 11, juce::Justification::centred);
-        g.drawText ("HOT",      ccx + 24, ccy + 16, 50, 11, juce::Justification::centredLeft);
+        g.drawText ("ORIGINAL", ccx + 24, ccy + 16, 56, 11, juce::Justification::centredLeft);
         g.setColour (inkWhite);
         g.setFont (juce::Font (juce::FontOptions (11.5f, juce::Font::bold)));
         g.drawText ("DRY / WET", mixArea.getX() - 20,    ly, mixArea.getWidth() + 40,    16, juce::Justification::centred);
@@ -663,7 +656,7 @@ void BusCompDMContent::paint (juce::Graphics& g)
 
         g.setColour (inkDim.withAlpha (0.55f));
         g.setFont (juce::Font (juce::FontOptions (9.5f, juce::Font::plain)));
-        g.drawText ("v2.6.6", rx, kPanelH - 22, 104, 12, juce::Justification::centred);
+        g.drawText ("v2.7.0", rx, kPanelH - 22, 104, 12, juce::Justification::centred);
     }
 
     // ---- Panel B: rotulo y link de controles ----

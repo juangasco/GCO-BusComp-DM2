@@ -57,16 +57,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout BusCompDMAudioProcessor::cre
 
     }
 
-    // Color: comun a los dos canales. 0 = clean, 0.5 = original (como el hardware), 1 = hot (mas armonicos)
+    // Color: comun a los dos canales. 0 = clean (sin distorsion ni ruido), 1 = original (como el hardware)
     p.push_back (std::make_unique<AudioParameterFloat> (
-        ParameterID { "colour", 2 }, "Colour",
-        NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.5f,
+        ParameterID { "colour", 3 }, "Colour",
+        NormalisableRange<float> (0.0f, 1.0f, 0.01f), 1.0f,
         AudioParameterFloatAttributes()
             .withStringFromValueFunction ([] (float v, int)
             {
                 if (v <= 0.005f) return String ("Clean");
-                if (std::abs (v - 0.5f) < 0.005f) return String ("Original");
-                if (v >= 0.995f) return String ("Hot");
+                if (v >= 0.995f) return String ("Original");
                 return String (roundToInt (v * 100.0f)) + "%";
             })));
 
@@ -147,7 +146,7 @@ void BusCompDMAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         m.setRelease   (juce::roundToInt (value (pid (src, "release"))));
         m.setMakeupDb  (juce::jmax (0.0f, value (pid (src, "output"))));
         m.setInputGainDb (value (pid (src, "input")));
-        m.setColour    (colour <= 0.5f ? colour * 2.0f : 1.0f + (colour - 0.5f) * 2.0f);   // 0 clean, 1 original, 2 hot
+        m.setColour    (colour);   // 0 clean, 1 original
     };
 
     if (! dual || numCh < 2)
