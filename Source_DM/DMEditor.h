@@ -66,9 +66,9 @@ private:
     BusCompDMLookAndFeel lnf;
 
     Chan chan[2];
-    juce::Slider mix;                    // perilla chica con aro rojo (Dry/Wet, comun a los dos canales)
+    juce::Slider colour, mix;            // perillas chicas con aro rojo (Colour y Dry/Wet, comunes a los dos canales)
     juce::ToggleButton power, link, openB;
-    std::unique_ptr<SliderAtt> mixAtt;
+    std::unique_ptr<SliderAtt> colourAtt, mixAtt;
     std::unique_ptr<ButtonAtt> powerAtt, linkAtt, openBAtt;
 
     juce::Image logo;
@@ -76,7 +76,7 @@ private:
     int panelScale = 1;                  // resolucion del frontal pre-dibujado
     float openAmount = 0.0f;             // 0 = panel B cerrado, 1 = abierto (animado)
 
-    juce::Rectangle<int> logoArea, mixArea, powerArea, openBArea, linkArea;
+    juce::Rectangle<int> logoArea, colourArea, mixArea, powerArea, openBArea, linkArea;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BusCompDMContent)
 };

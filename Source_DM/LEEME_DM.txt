@@ -1,4 +1,4 @@
-GCO BusComp DM  (v2.7.2)  -  dos compresores independientes (dual mono)
+GCO BusComp DM  (v2.7.3)  -  dos compresores independientes (dual mono)
 =====================================================================
 Es un plugin APARTE del GCO BusComp. Se instala al lado del otro y no lo reemplaza.
 
@@ -16,7 +16,7 @@ QUE HACE
 
 COMPILAR CON PROJUCER (igual que el otro)
 1. Proyecto nuevo (Audio Plug-In). Project Name: BusCompDM   (sin puntos).
-   Plugin Name: GCO BusComp DM 2v72    Company: GCO Studios
+   Plugin Name: GCO BusComp DM 2v73    Company: GCO Studios
    Plugin Manufacturer Code: Gcos   Plugin Code: Gbcd   (distinto del otro, que es Gbcp)
    Bundle ID: com.gcostudios.buscompdm
    Formatos: VST3 y AU (Mac) / VST3 (Windows).
@@ -30,6 +30,10 @@ COMPILAR CON CMAKE / GITHUB
 El zip GCO-BusComp_GitHub ya incluye este plugin como segundo objetivo (BusCompDM).
 
 NOTA: los proyectos guardados con el plugin normal no se mezclan con este: es otro plugin.
+
+Novedades v2.7.3:
+ - Vuelve la perilla COLOUR como en la 2.7.0: de CLEAN (izquierda) a ORIGINAL (tope derecho, por defecto). Sin HOT.
+ - Los dos canales son identicos (no hay diferencia de volumen entre L y R en el plugin).
 
 Novedades v2.7.2:
  - Respuesta en agudos: se corrigio la subida de nivel que el plugin tenia hacia 20 kHz (hasta ~+1 dB bajo compresion).
