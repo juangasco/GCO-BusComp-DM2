@@ -6,7 +6,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "")
 
-project(BusComp VERSION 2.8.0)
+project(BusComp VERSION 2.8.1)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -81,15 +81,15 @@ if(BUILD_CLASSIC)
 endif()
 
 # ---- Segundo plugin: GCO BusComp DM (dos compresores independientes, dual mono) ----
-# RAMA DE PRUEBA 2.8: usa otro codigo de plugin, bundle ID y CLAP ID que el release 1.0.0 para poder cargar los dos a la vez.
+# RAMA DE PRUEBA 2.8 (2.8.1): usa otro codigo de plugin, bundle ID y CLAP ID que el release 1.0.0 para poder cargar los dos a la vez.
 # En main (release) siguen: PLUGIN_CODE Gbcd, BUNDLE_ID com.gcostudios.buscompdm, CLAP_ID com.gcostudios.buscompdm, VERSION 1.0.0.
 juce_add_plugin(BusCompDM
     COMPANY_NAME "GCO Studios"
-    BUNDLE_ID com.gcostudios.buscompdm28
+    BUNDLE_ID com.gcostudios.buscompdm281
     PLUGIN_MANUFACTURER_CODE Gcos
-    PLUGIN_CODE Gbd8
+    PLUGIN_CODE Gbd9
     FORMATS ${BUSCOMP_FORMATS}
-    PRODUCT_NAME "GCO BusComp DM 2v80"
+    PRODUCT_NAME "GCO BusComp DM 2v81"
     AAX_CATEGORY AAX_ePlugInCategory_Dynamics
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
@@ -129,5 +129,5 @@ if(BUILD_CLASSIC)
 endif()
 
 clap_juce_extensions_plugin(TARGET BusCompDM
-    CLAP_ID "com.gcostudios.buscompdm28"
+    CLAP_ID "com.gcostudios.buscompdm281"
     CLAP_FEATURES audio-effect compressor stereo)

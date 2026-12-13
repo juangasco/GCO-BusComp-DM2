@@ -98,26 +98,26 @@ namespace Gyraf
     // Medida en el original con tonos de 1 kHz (ratio 2, 4 y 10; threshold 2, 4, 6 y 8; attack 2, release F).
     // En el original los armonicos (en dBc) suben de forma pareja con la reduccion de ganancia (unos 5 dB cada vez
     // que se duplica) y con el ratio (mas H2, H4 y H5 con 10:1). Esta tabla es la amplitud (relativa a la fundamental)
-    // de H2, H3, H4 y H5 que hay que SUMAR a los que ya genera el modelo (detector y rizado), segun la reduccion de ganancia.
+    // de H2, H3, H4 y H5 que hay que SUMAR a los que ya genera el modelo (circuito fijo, detector y rizado), segun la reduccion de ganancia.
 static constexpr float kVcaG[8] = {2.0f, 4.0f, 7.0f, 11.0f, 16.0f, 23.0f, 33.0f, 48.0f};
 static constexpr float kVcaC[3][4][8] = {
     { // ratio 2:1: H2, H3, H4, H5
-      { 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000034f, 0.000607f, 0.001301f },
-      { 0.000352f, 0.000621f, 0.000964f, 0.001347f, 0.001738f, 0.002146f, 0.002468f, 0.002281f },
-      { 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000060f, 0.000119f, 0.000210f, 0.000362f },
-      { 0.000104f, 0.000196f, 0.000328f, 0.000496f, 0.000700f, 0.000977f, 0.001360f, 0.001918f },
+      { 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.001218f },
+      { 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000487f, 0.001567f, 0.002862f },
+      { 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000103f, 0.000205f, 0.000361f },
+      { 0.000080f, 0.000175f, 0.000309f, 0.000479f, 0.000684f, 0.000963f, 0.001348f, 0.001909f },
     },
     { // ratio 4:1: H2, H3, H4, H5
-      { 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000744f },
-      { 0.000136f, 0.000224f, 0.000307f, 0.000340f, 0.000206f, 0.000000f, 0.000000f, 0.000000f },
-      { 0.000000f, 0.000000f, 0.000000f, 0.000050f, 0.000106f, 0.000175f, 0.000273f, 0.000422f },
-      { 0.000109f, 0.000208f, 0.000350f, 0.000532f, 0.000753f, 0.001054f, 0.001473f, 0.002085f },
+      { 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.001007f },
+      { 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.002386f },
+      { 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000053f, 0.000165f, 0.000273f, 0.000425f },
+      { 0.000000f, 0.000142f, 0.000311f, 0.000506f, 0.000735f, 0.001043f, 0.001468f, 0.002086f },
     },
     { // ratio 10:1: H2, H3, H4, H5
-      { 0.000068f, 0.000216f, 0.000407f, 0.000641f, 0.000916f, 0.001280f, 0.001771f, 0.002465f },
-      { 0.000000f, 0.000175f, 0.000458f, 0.000853f, 0.001370f, 0.002125f, 0.003241f, 0.004971f },
-      { 0.000051f, 0.000112f, 0.000185f, 0.000268f, 0.000362f, 0.000483f, 0.000640f, 0.000855f },
-      { 0.000158f, 0.000304f, 0.000516f, 0.000792f, 0.001129f, 0.001592f, 0.002241f, 0.003195f },
+      { 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000888f, 0.001637f, 0.002494f },
+      { 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.002786f, 0.005550f },
+      { 0.000000f, 0.000000f, 0.000000f, 0.000206f, 0.000336f, 0.000472f, 0.000636f, 0.000856f },
+      { 0.000044f, 0.000256f, 0.000487f, 0.000772f, 0.001115f, 0.001583f, 0.002236f, 0.003194f },
     },
 };
 
@@ -138,7 +138,7 @@ struct Tuning
         float cleanRms = 0.0f;                         // ventana RMS extra (s) con Colour = 0; baja a 0 al llegar a original
         float holdSec = 0.025f;                        // retencion de picos del modo limpio
         float lpHz = 6000.0f;
-        float circActive = 0.04f;                      // escala del circuito fijo con el compresor activo (en bypass vale 1)
+        float circActive = 1.0f;                       // escala del circuito fijo con el compresor activo (en bypass vale 1)
         float vcaAmt = 0.85f;                          // escala global de la distorsion que depende de la reduccion de ganancia (0 = apagada)                          // ancho de banda de la ganancia (evita aliasing)
     };
 
