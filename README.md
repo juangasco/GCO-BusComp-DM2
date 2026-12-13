@@ -1,6 +1,6 @@
 # GCO BusComp DM
 
-A free VST3 bus compressor plugin, modelled on my own hardware Gyraf G-SSL bus compressor.
+A free bus compressor plugin (VST3, AU and CLAP), modelled on my own hardware Gyraf G-SSL bus compressor.
 
 **[⬇ Download the latest version (Windows / macOS)](https://github.com/juangasco/GCO-BusComp-DM2/releases/latest)**
 
@@ -72,13 +72,29 @@ The window can be resized by dragging the bottom-right corner.
 
 ## Installation
 
-1. Download the `.zip` for your system from [Releases](https://github.com/juangasco/GCO-BusComp-DM2/releases/latest).
-2. Unzip it and copy the `.vst3` file to:
-   - **Windows:** `C:\Program Files\Common Files\VST3`
-   - **macOS:** `/Library/Audio/Plug-Ins/VST3`
-3. Rescan plugins in your DAW.
+Download the `.zip` for your system from [Releases](https://github.com/juangasco/GCO-BusComp-DM2/releases/latest) and unzip it. Inside there's one folder per plugin format. You only need the format your DAW uses, but installing all of them is fine too.
 
-**macOS note:** the plugin isn't signed. If your DAW won't load it, go to *System Settings → Privacy & Security* and allow it.
+| Format | Windows | macOS | Used by |
+|---|---|---|---|
+| **VST3** `GCO BusComp DM.vst3` | `C:\Program Files\Common Files\VST3` | `/Library/Audio/Plug-Ins/VST3` | Most DAWs (Ableton Live, Cubase, Reaper, Studio One, FL Studio…) |
+| **AU** `GCO BusComp DM.component` | — | `/Library/Audio/Plug-Ins/Components` | Logic Pro, GarageBand, and other Mac DAWs |
+| **CLAP** `GCO BusComp DM.clap` | `C:\Program Files\Common Files\CLAP` | `/Library/Audio/Plug-Ins/CLAP` | Bitwig, Reaper, Studio One… |
+
+If the `CLAP` folder doesn't exist yet, just create it. Then rescan plugins in your DAW.
+
+### macOS notes
+
+The plugin isn't signed, so macOS may block it the first time. If your DAW won't load it, open **Terminal** and run this for the formats you installed:
+
+```
+sudo xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/GCO BusComp DM.vst3"
+sudo xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/Components/GCO BusComp DM.component"
+sudo xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/CLAP/GCO BusComp DM.clap"
+```
+
+You can also go to *System Settings → Privacy & Security* and allow it there.
+
+**Logic Pro (AU):** after copying the `.component`, restart Logic. If the plugin still doesn't show up, open *Logic Pro → Settings → Plug-in Manager*, select **GCO BusComp DM** and click **Reset & Rescan Selection**.
 
 ---
 
