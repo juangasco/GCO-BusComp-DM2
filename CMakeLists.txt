@@ -37,6 +37,9 @@ endif()
 if(AAX_SDK_PATH)
     juce_set_aax_sdk_path("${AAX_SDK_PATH}")
     list(APPEND BUSCOMP_FORMATS AAX)
+elseif(BUSCOMP_AAX)
+    # AAX con el SDK que ya trae JUCE (8 y 9): no hace falta bajar nada
+    list(APPEND BUSCOMP_FORMATS AAX)
 endif()
 
 # El plugin clasico (BusComp) queda fuera del build. Para compilarlo tambien: cmake -B build -DBUILD_CLASSIC=ON
