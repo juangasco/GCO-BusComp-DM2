@@ -3,6 +3,11 @@ name: Build GCO BusComp
 on:
   push:
   workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -28,6 +33,26 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: GCO-BusComp-${{ matrix.name }}
+          retention-days: 14
           path: |
             build/BusComp_artefacts/Release/
             build/BusCompDM_artefacts/Release/
+
+      - name: Empaquetar (Windows)
+        if: github.event_name == 'release' && runner.os == 'Windows'
+        shell: pwsh
+        run: 7z a GCO-BusComp-Windows.zip ./build/*_artefacts/Release/*
+
+      - name: Empaquetar (Mac)
+        if: github.event_name == 'release' && runner.os == 'macOS'
+        run: |
+          mkdir pkg
+          cp -R build/*_artefacts/Release/* pkg/
+          cd pkg && zip -ry ../GCO-BusComp-Mac.zip .
+
+      - name: Subir al Release
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "GCO-BusComp-${{ matrix.name }}.zip" --clobber
