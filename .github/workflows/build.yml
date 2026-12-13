@@ -41,13 +41,19 @@ jobs:
       - name: Empaquetar (Windows)
         if: github.event_name == 'release' && runner.os == 'Windows'
         shell: pwsh
-        run: 7z a GCO-BusComp-Windows.zip ./build/*_artefacts/Release/*
+        run: |
+          New-Item -ItemType Directory -Force pkg | Out-Null
+          Copy-Item -Recurse build/BusCompDM_artefacts/Release/VST3 pkg/VST3
+          Copy-Item -Recurse build/BusCompDM_artefacts/Release/CLAP pkg/CLAP
+          Get-ChildItem pkg -Recurse -Include *.lib,*.exp,*.pdb | Remove-Item -Force
+          Set-Location pkg
+          7z a ../GCO-BusComp-Windows.zip *
 
       - name: Empaquetar (Mac)
         if: github.event_name == 'release' && runner.os == 'macOS'
         run: |
           mkdir pkg
-          cp -R build/*_artefacts/Release/* pkg/
+          cp -R build/BusCompDM_artefacts/Release/VST3 build/BusCompDM_artefacts/Release/CLAP build/BusCompDM_artefacts/Release/AU pkg/
           cd pkg && zip -ry ../GCO-BusComp-Mac.zip .
 
       - name: Subir al Release
