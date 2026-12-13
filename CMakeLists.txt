@@ -6,7 +6,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "")
 
-project(BusComp VERSION 1.0.0)
+project(BusComp VERSION 1.0.1)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -36,6 +36,9 @@ endif()
 #   cmake -B build -DAAX_SDK_PATH=/ruta/al/aax-sdk ...
 if(AAX_SDK_PATH)
     juce_set_aax_sdk_path("${AAX_SDK_PATH}")
+    list(APPEND BUSCOMP_FORMATS AAX)
+elseif(BUSCOMP_AAX)
+    # AAX con el SDK que ya trae JUCE (8 y 9): no hace falta bajar nada
     list(APPEND BUSCOMP_FORMATS AAX)
 endif()
 

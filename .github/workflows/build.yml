@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Configurar
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUSCOMP_AAX=ON
 
       - name: Compilar
         run: cmake --build build --config Release --parallel
@@ -45,6 +45,7 @@ jobs:
           New-Item -ItemType Directory -Force pkg | Out-Null
           Copy-Item -Recurse build/BusCompDM_artefacts/Release/VST3 pkg/VST3
           Copy-Item -Recurse build/BusCompDM_artefacts/Release/CLAP pkg/CLAP
+          Copy-Item -Recurse build/BusCompDM_artefacts/Release/AAX pkg/AAX
           Get-ChildItem pkg -Recurse -Include *.lib,*.exp,*.pdb | Remove-Item -Force
           Set-Location pkg
           7z a ../GCO-BusComp-Windows.zip *
@@ -53,7 +54,7 @@ jobs:
         if: github.event_name == 'release' && runner.os == 'macOS'
         run: |
           mkdir pkg
-          cp -R build/BusCompDM_artefacts/Release/VST3 build/BusCompDM_artefacts/Release/CLAP build/BusCompDM_artefacts/Release/AU pkg/
+          cp -R build/BusCompDM_artefacts/Release/VST3 build/BusCompDM_artefacts/Release/CLAP build/BusCompDM_artefacts/Release/AU build/BusCompDM_artefacts/Release/AAX pkg/
           cd pkg && zip -ry ../GCO-BusComp-Mac.zip .
 
       - name: Subir al Release

@@ -656,7 +656,7 @@ void BusCompDMContent::paint (juce::Graphics& g)
 
         g.setColour (inkDim.withAlpha (0.55f));
         g.setFont (juce::Font (juce::FontOptions (9.5f, juce::Font::plain)));
-        g.drawText ("v1.0.0", rx, kPanelH - 22, 104, 12, juce::Justification::centred);
+        g.drawText ("v1.0.1", rx, kPanelH - 22, 104, 12, juce::Justification::centred);
     }
 
     // ---- Panel B: rotulo y link de controles ----
