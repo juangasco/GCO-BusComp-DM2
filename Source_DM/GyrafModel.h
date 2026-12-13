@@ -94,6 +94,33 @@ namespace Gyraf
     inline float kCircC2 = 0.0f, kCircC3 = 0.0f, kCircC4 = 0.005185f, kCircC5 = 0.017067f;
     inline float kCircAlpha = 0.57f;   // 0 = antes del VCA (relativo constante), 1 = despues del VCA
 
+    // ---- Distorsion que depende de la reduccion de ganancia (VCA 2180B) ----
+    // Medida en el original con tonos de 1 kHz (ratio 2, 4 y 10; threshold 2, 4, 6 y 8; attack 2, release F).
+    // En el original los armonicos (en dBc) suben de forma pareja con la reduccion de ganancia (unos 5 dB cada vez
+    // que se duplica) y con el ratio (mas H2, H4 y H5 con 10:1). Esta tabla es la amplitud (relativa a la fundamental)
+    // de H2, H3, H4 y H5 que hay que SUMAR a los que ya genera el modelo (detector y rizado), segun la reduccion de ganancia.
+static constexpr float kVcaG[8] = {2.0f, 4.0f, 7.0f, 11.0f, 16.0f, 23.0f, 33.0f, 48.0f};
+static constexpr float kVcaC[3][4][8] = {
+    { // ratio 2:1: H2, H3, H4, H5
+      { 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000034f, 0.000607f, 0.001301f },
+      { 0.000352f, 0.000621f, 0.000964f, 0.001347f, 0.001738f, 0.002146f, 0.002468f, 0.002281f },
+      { 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000060f, 0.000119f, 0.000210f, 0.000362f },
+      { 0.000104f, 0.000196f, 0.000328f, 0.000496f, 0.000700f, 0.000977f, 0.001360f, 0.001918f },
+    },
+    { // ratio 4:1: H2, H3, H4, H5
+      { 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000000f, 0.000744f },
+      { 0.000136f, 0.000224f, 0.000307f, 0.000340f, 0.000206f, 0.000000f, 0.000000f, 0.000000f },
+      { 0.000000f, 0.000000f, 0.000000f, 0.000050f, 0.000106f, 0.000175f, 0.000273f, 0.000422f },
+      { 0.000109f, 0.000208f, 0.000350f, 0.000532f, 0.000753f, 0.001054f, 0.001473f, 0.002085f },
+    },
+    { // ratio 10:1: H2, H3, H4, H5
+      { 0.000068f, 0.000216f, 0.000407f, 0.000641f, 0.000916f, 0.001280f, 0.001771f, 0.002465f },
+      { 0.000000f, 0.000175f, 0.000458f, 0.000853f, 0.001370f, 0.002125f, 0.003241f, 0.004971f },
+      { 0.000051f, 0.000112f, 0.000185f, 0.000268f, 0.000362f, 0.000483f, 0.000640f, 0.000855f },
+      { 0.000158f, 0.000304f, 0.000516f, 0.000792f, 0.001129f, 0.001592f, 0.002241f, 0.003195f },
+    },
+};
+
 struct Tuning
     {
         // Ajustados con mediciones del original a 50, 100, 200 Hz y 1 kHz (threshold 4, ratio 10)
@@ -110,7 +137,9 @@ struct Tuning
         float holdLF = 0.0f;                           // retencion extra (s) en el mismo caso
         float cleanRms = 0.0f;                         // ventana RMS extra (s) con Colour = 0; baja a 0 al llegar a original
         float holdSec = 0.025f;                        // retencion de picos del modo limpio
-        float lpHz = 6000.0f;                          // ancho de banda de la ganancia (evita aliasing)
+        float lpHz = 6000.0f;
+        float circActive = 0.04f;                      // escala del circuito fijo con el compresor activo (en bypass vale 1)
+        float vcaAmt = 0.85f;                          // escala global de la distorsion que depende de la reduccion de ganancia (0 = apagada)                          // ancho de banda de la ganancia (evita aliasing)
     };
 
     class Model
@@ -137,6 +166,7 @@ struct Tuning
         {
             for (int k = 0; k < 3; ++k) hx[dstCh][k] = o.hx[srcCh][k];
             ePrev[dstCh] = o.ePrev[srcCh]; cLp1[dstCh] = o.cLp1[srcCh]; cLp2[dstCh] = o.cLp2[srcCh]; tubeX[dstCh] = o.tubeX[srcCh]; tubeY[dstCh] = o.tubeY[srcCh];
+            vEnv[dstCh] = o.vEnv[srcCh]; vHx[dstCh] = o.vHx[srcCh]; vHy[dstCh] = o.vHy[srcCh];
         }
 
         void reset()
@@ -145,7 +175,7 @@ struct Tuning
             p = 0.0f; g1 = g2 = tl = tl2 = tl3 = 0.0f; gl1 = gl2 = hold = 0.0f; grNow = 0.0f;
             lf1 = lf2 = pLo = pAll = lfB = 0.0f; lfCnt = 0;
             for (auto& c : nz) for (auto& v : c) v = 0.0f;
-            ePrev[0] = ePrev[1] = 0.0f; cLp1[0] = cLp1[1] = cLp2[0] = cLp2[1] = 0.0f; tubeX[0] = tubeX[1] = tubeY[0] = tubeY[1] = 0.0f; rngState[0] = baseSeed; rngState[1] = baseSeed * 747796405u + 2891336453u; humPh = 0.0;
+            ePrev[0] = ePrev[1] = 0.0f; cLp1[0] = cLp1[1] = cLp2[0] = cLp2[1] = 0.0f; tubeX[0] = tubeX[1] = tubeY[0] = tubeY[1] = 0.0f; vEnv[0] = vEnv[1] = vHx[0] = vHx[1] = vHy[0] = vHy[1] = 0.0f; rngState[0] = baseSeed; rngState[1] = baseSeed * 747796405u + 2891336453u; humPh = 0.0;
         }
 
         // Threshold continuo: 0..10 (las curvas medidas estan en los enteros; entre ellos se interpola)
@@ -289,7 +319,9 @@ struct Tuning
                 const float gv = scOff ? 1.0f : std::exp (-gl2 * 0.11512925f);   // ln(10)/20
                 const float gain = gv * outGain;
                 const float ga = std::pow (gv, kCircAlpha);
-                const float cAmp = (colour + tune.hotCirc * hot) * circScale * outGain * gv / ga;
+                const float cAmp = (colour + tune.hotCirc * hot) * circScale * (scOff ? 1.0f : tune.circActive) * outGain * gv / ga;
+                float vc[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+                if (! scOff && colour > 0.0f && tune.vcaAmt > 0.0f) vcaCoef (grNow, colour * tune.vcaAmt * (1.0f - lfB), vc);
                 // Ruido de fondo y zumbido del hardware (medidos en el Gyraf). Solo con Colour > 0;
                 // crecen 1:1 con el makeup, como en el original.
                 float hum = 0.0f;
@@ -317,6 +349,24 @@ struct Tuning
                         if (aCirc < 1.0f) { cLp1[c] += aCirc * (dc - cLp1[c]); cLp2[c] += aCirc * (cLp1[c] - cLp2[c]); dc = cLp2[c]; }
                         y += cAmp * dc;
                         ePrev[c] = e;
+                    }
+                    // Distorsion del VCA que crece con la reduccion de ganancia: terminos de Chebyshev (cada uno da un solo armonico)
+                    // sobre la senal normalizada por su envolvente, asi el nivel en dBc no depende del volumen de entrada.
+                    if (vc[0] + vc[1] + vc[2] + vc[3] > 0.0f)
+                    {
+                        const float ay = std::fabs (y);
+                        vEnv[c] = (ay > vEnv[c]) ? ay + vAA * (vEnv[c] - ay) : ay + vAR * (vEnv[c] - ay);
+                        const float e = vEnv[c];
+                        if (e > 1.0e-7f)
+                        {
+                            const float u = std::min (1.0f, std::max (-1.0f, y / e));
+                            const float u2 = u * u, u3 = u2 * u, u4 = u2 * u2, u5 = u4 * u;
+                            const float d = e * (vc[0] * (2.0f * u2 - 1.0f) + vc[1] * (4.0f * u3 - 3.0f * u)
+                                                 + vc[2] * (8.0f * u4 - 8.0f * u2 + 1.0f) + vc[3] * (16.0f * u5 - 20.0f * u3 + 5.0f * u));
+                            vHy[c] = d - vHx[c] + vRdc * vHy[c];   // bloqueo de continua
+                            vHx[c] = d;
+                            y += vHy[c];
+                        }
                     }
                     // Color "tube" (solo de ORIGINAL hacia HOT): termino cuadratico = armonicos pares (H2, H4...),
                     // tambien en graves (50 Hz -> 100 Hz); crece con el nivel como una valvula. Se le quita la continua.
@@ -346,6 +396,25 @@ struct Tuning
         }
 
     private:
+        // Amplitudes de H2..H5 de la distorsion del VCA para una reduccion de ganancia dada (dB), segun el ratio
+        void vcaCoef (float gr, float scale, float* c) const
+        {
+            if (gr <= 0.0f) return;
+            for (int h = 0; h < 4; ++h)
+            {
+                const float* t = kVcaC[rat][h];
+                float v;
+                if (gr <= kVcaG[0])       v = t[0] * (gr / kVcaG[0]);
+                else if (gr >= kVcaG[7])  v = t[7] * std::pow (std::min (gr, 70.0f) / kVcaG[7], 0.9f);
+                else
+                {
+                    int i = 0; while (i < 6 && gr > kVcaG[i + 1]) ++i;
+                    v = t[i] + (t[i + 1] - t[i]) * (gr - kVcaG[i]) / (kVcaG[i + 1] - kVcaG[i]);
+                }
+                c[h] = v * scale;
+            }
+        }
+
         static int clampi (int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
         float curve (float level) const
@@ -394,6 +463,7 @@ struct Tuning
                 nzA[k] = 1.0f - std::exp (-6.2831853f * kNoiseFc[k] / (float) sr);
             noiseSr = std::sqrt ((float) sr / 48000.0f);
             humInc = 6.283185307179586 * 50.0 / sr;
+            vAA = std::exp (-1.0f / (0.00005f * (float) sr)); vAR = std::exp (-1.0f / (0.06f * (float) sr)); vRdc = std::exp (-6.2831853f * 8.0f / (float) sr);
             dirty = false;
         }
 
@@ -416,6 +486,8 @@ struct Tuning
         int lfCnt = 0; bool adaptLF = false;
         float tubeX[2] = { 0.0f, 0.0f }, tubeY[2] = { 0.0f, 0.0f };   // bloqueo de continua de la etapa tube
         float circScale = 1.0f;
+        float vEnv[2] = { 0.0f, 0.0f }, vHx[2] = { 0.0f, 0.0f }, vHy[2] = { 0.0f, 0.0f };   // etapa de distorsion del VCA
+        float vAA = 0.0f, vAR = 0.0f, vRdc = 0.0f;
         float noiseAmp = 0.0f, noiseMk = 1.0f, noiseSr = 1.0f;
         float nzA[3] = { 0.0f, 0.0f, 0.0f };
         float nz[2][3] = {};
