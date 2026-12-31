@@ -19,12 +19,27 @@ jobs:
             name: Windows
           - os: macos-latest
             name: Mac
+          - os: ubuntu-22.04
+            name: Linux
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
+      - name: Dependencias (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libfreetype-dev libfontconfig1-dev libgl1-mesa-dev mesa-common-dev
+
       - name: Configurar
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUSCOMP_AAX=ON
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            cmake -B build -DCMAKE_BUILD_TYPE=Release
+          else
+            cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUSCOMP_AAX=ON
+          fi
 
       - name: Compilar
         run: cmake --build build --config Release --parallel
@@ -38,8 +53,14 @@ jobs:
             build/BusComp_artefacts/Release/
             build/BusCompDM_artefacts/Release/
 
+      - name: Version
+        id: ver
+        shell: bash
+        run: echo "v=$(grep -m1 -o 'VERSION [0-9.]*' CMakeLists.txt | sed -n 's/.*VERSION //p' | head -1)" >> "$GITHUB_OUTPUT"
+
+      # ---------- Windows ----------
       - name: Empaquetar (Windows)
-        if: github.event_name == 'release' && runner.os == 'Windows'
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force pkg | Out-Null
@@ -47,19 +68,44 @@ jobs:
           Copy-Item -Recurse build/BusCompDM_artefacts/Release/CLAP pkg/CLAP
           Copy-Item -Recurse build/BusCompDM_artefacts/Release/AAX pkg/AAX
           Get-ChildItem pkg -Recurse -Include *.lib,*.exp,*.pdb | Remove-Item -Force
-          Set-Location pkg
+          Push-Location pkg
           7z a ../GCO-BusComp-Windows.zip *
+          Pop-Location
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) { choco install innosetup -y --no-progress }
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" }
+          New-Item -ItemType Directory -Force out | Out-Null
+          & $iscc "/DAppVersion=${{ steps.ver.outputs.v }}" "/DSrc=$PWD\pkg" installer/windows/setup.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      # ---------- Mac ----------
       - name: Empaquetar (Mac)
-        if: github.event_name == 'release' && runner.os == 'macOS'
+        if: runner.os == 'macOS'
         run: |
-          mkdir pkg
+          mkdir pkg out
           cp -R build/BusCompDM_artefacts/Release/VST3 build/BusCompDM_artefacts/Release/CLAP build/BusCompDM_artefacts/Release/AU build/BusCompDM_artefacts/Release/AAX pkg/
-          cd pkg && zip -ry ../GCO-BusComp-Mac.zip .
+          (cd pkg && zip -ry ../GCO-BusComp-Mac.zip .)
+          installer/mac/build_pkg.sh "${{ steps.ver.outputs.v }}" "$PWD/pkg" "$PWD/out/GCO-BusComp-DM-Setup-Mac.pkg"
+
+      # ---------- Linux ----------
+      - name: Empaquetar (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir pkg out
+          cp -R build/BusCompDM_artefacts/Release/VST3 build/BusCompDM_artefacts/Release/CLAP pkg/
+          installer/linux/build_linux.sh "${{ steps.ver.outputs.v }}" "$PWD/pkg" "$PWD/out"
+          (cd pkg && zip -ry ../GCO-BusComp-Linux.zip .)
+
+      - name: Guardar instaladores
+        uses: actions/upload-artifact@v4
+        with:
+          name: Instalador-${{ matrix.name }}
+          retention-days: 14
+          path: out/
 
       - name: Subir al Release
         if: github.event_name == 'release'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ github.event.release.tag_name }}" "GCO-BusComp-${{ matrix.name }}.zip" --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" GCO-BusComp-${{ matrix.name }}.zip out/* --clobber
